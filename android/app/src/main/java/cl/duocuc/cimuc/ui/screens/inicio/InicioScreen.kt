@@ -1,3 +1,4 @@
+
 package cl.duocuc.cimuc.ui.screens.inicio
 
 import androidx.compose.foundation.layout.Arrangement
@@ -9,9 +10,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Groups
@@ -27,6 +29,8 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -37,7 +41,7 @@ import cl.duocuc.cimuc.domain.model.Conteos
 import cl.duocuc.cimuc.domain.model.TipoContenido
 import cl.duocuc.cimuc.ui.components.TopAppBarCommon
 
-// Actividades se mantiene fuera de Explorar: su acceso abre P-05 (tipo nulo)
+// Actividades se mantiene fuera de Explorar
 private data class AccesoTipo(
     val tipo: TipoContenido?,
     val conteo: Int,
@@ -46,13 +50,15 @@ private data class AccesoTipo(
     val etiqueta: String get() = tipo?.etiquetaPlural ?: "Actividades"
 }
 
-// P-01 Inicio: acceso directo a cada tipo de contenido (HU-01, issues #4 y #5)
+// P-01 Inicio
 @Composable
 fun InicioScreen(
     conteos: Conteos,
     onBuscar: () -> Unit,
     onTipoSeleccionado: (TipoContenido) -> Unit,
-    onActividades: () -> Unit
+    onActividades: () -> Unit,
+    isDarkTheme: Boolean = false,
+    onToggleTheme: (() -> Unit)? = null
 ) {
     val accesos = listOf(
         AccesoTipo(TipoContenido.PROYECTO, conteos.proyectos, Icons.Filled.Hub),
@@ -62,8 +68,28 @@ fun InicioScreen(
         AccesoTipo(null, conteos.actividades, Icons.Filled.Event)
     )
 
+    // Se mantiene una única instancia durante las recomposiciones
+    val interactionSource = remember {
+        MutableInteractionSource()
+    }
+
+    // Detecta cuando se suelta el campo de búsqueda
+    LaunchedEffect(interactionSource) {
+        interactionSource.interactions.collect { interaction ->
+            if (interaction is PressInteraction.Release) {
+                onBuscar()
+            }
+        }
+    }
+
     Scaffold(
-        topBar = { TopAppBarCommon(title = "CIM UC") }
+        topBar = {
+            TopAppBarCommon(
+                title = "CIM UC",
+                isDarkTheme = isDarkTheme,
+                onToggleTheme = onToggleTheme
+            )
+        }
     ) { padding ->
         Column(
             modifier = Modifier
@@ -79,29 +105,24 @@ fun InicioScreen(
                 style = MaterialTheme.typography.bodyLarge
             )
 
-            // Campo de búsqueda: al tocarlo abre P-02 con el teclado activo (HU-01)
             OutlinedTextField(
                 value = "",
                 onValueChange = {},
                 readOnly = true,
-                placeholder = { Text("Buscar proyectos, capacidades…") },
+                placeholder = {
+                    Text("Buscar proyectos, capacidades…")
+                },
                 leadingIcon = {
                     Icon(Icons.Filled.Search, contentDescription = null)
                 },
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
-                    .semantics { contentDescription = "Campo de búsqueda" },
+                    .semantics {
+                        contentDescription = "Campo de búsqueda"
+                    },
                 enabled = true,
-                interactionSource = androidx.compose.foundation.interaction.MutableInteractionSource().also { source ->
-                    androidx.compose.runtime.LaunchedEffect(source) {
-                        source.interactions.collect { interaction ->
-                            if (interaction is androidx.compose.foundation.interaction.PressInteraction.Release) {
-                                onBuscar()
-                            }
-                        }
-                    }
-                },
+                interactionSource = interactionSource,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = MaterialTheme.colorScheme.primary,
                     unfocusedBorderColor = MaterialTheme.colorScheme.outline
@@ -112,12 +133,18 @@ fun InicioScreen(
                 Card(
                     onClick = {
                         val tipo = acceso.tipo
-                        if (tipo == null) onActividades() else onTipoSeleccionado(tipo)
+                        if (tipo == null) {
+                            onActividades()
+                        } else {
+                            onTipoSeleccionado(tipo)
+                        }
                     },
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                    elevation = CardDefaults.cardElevation(
+                        defaultElevation = 2.dp
+                    )
                 ) {
                     Row(
                         modifier = Modifier.padding(16.dp),
@@ -129,11 +156,13 @@ fun InicioScreen(
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary
                         )
+
                         Text(
                             text = acceso.etiqueta,
                             style = MaterialTheme.typography.titleMedium,
                             modifier = Modifier.weight(1f)
                         )
+
                         Text(
                             text = acceso.conteo.toString(),
                             style = MaterialTheme.typography.titleLarge,

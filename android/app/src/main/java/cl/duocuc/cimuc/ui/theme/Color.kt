@@ -19,3 +19,7 @@ val BlancoPuro = Color(0xFFFFFFFF)
 val ExitoVerde = Color(0xFF2E7D32)
 val ErrorRojo = Color(0xFFB3261E)
 val AdvertenciaAmbar = Color(0xFFF9A825)
+
+val ColorOscuro = Color(0xFF383838)
+val SuperficieOscura = Color(0xFF454545)
+val GrisClaro = Color(0xFFD0D0D0)

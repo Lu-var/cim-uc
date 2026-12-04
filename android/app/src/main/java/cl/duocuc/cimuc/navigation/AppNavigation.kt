@@ -51,7 +51,12 @@ import cl.duocuc.cimuc.viewmodel.InicioViewModel
 
 // Grafo de navegación declarativo conectando P-01 a P-07 (N1 / issue #1)
 @Composable
-fun AppNavigation(cimRepository: CimRepository, contactoRepository: ContactoRepository) {
+fun AppNavigation(
+    cimRepository: CimRepository,
+    contactoRepository: ContactoRepository,
+    isDarkTheme: Boolean,
+    onToggleTheme: () -> Unit
+)  {
     val navController = rememberNavController()
     val viewModelFactory = CimViewModelFactory(cimRepository, contactoRepository)
     val context = LocalContext.current
@@ -134,8 +139,12 @@ fun AppNavigation(cimRepository: CimRepository, contactoRepository: ContactoRepo
                             launchSingleTop = true
                             restoreState = true
                         }
-                    }
+                    },
+                    isDarkTheme = isDarkTheme,
+                    onToggleTheme = onToggleTheme
                 )
+
+
             }
 
             // P-02 Explorar: el tipo llega como argumento desde P-01 (HU-01)
