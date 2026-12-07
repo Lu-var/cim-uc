@@ -14,12 +14,14 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -28,12 +30,17 @@ import cl.duocuc.cimuc.ui.components.TopAppBarCommon
 import cl.duocuc.cimuc.viewmodel.ActividadesUiState
 
 // P-05 Actividades y oportunidades de colaboración, filtrable por área (HU-06, HU-07)
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ActividadesScreen(
     uiState: ActividadesUiState,
     onAreaSelected: (Int?) -> Unit
 ) {
+    val consulta = remember { mutableStateOf("") }
+    val actividadesFiltradas = uiState.actividades.filter { actividad ->
+        actividad.titulo.contains(consulta.value, ignoreCase = true) ||
+                actividad.descripcion.contains(consulta.value, ignoreCase = true) ||
+                actividad.tipo.contains(consulta.value, ignoreCase = true)
+    }
     Scaffold(
         topBar = { TopAppBarCommon(title = "Actividades") }
     ) { padding ->
@@ -65,6 +72,16 @@ fun ActividadesScreen(
                 }
             }
 
+            OutlinedTextField(
+                value = consulta.value,
+                onValueChange = { consulta.value = it},
+                label = { Text("Buscar Actividades")},
+                singleLine = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+            )
+
             when {
                 uiState.isLoading -> {
                     CircularProgressIndicator(
@@ -73,7 +90,7 @@ fun ActividadesScreen(
                             .align(Alignment.CenterHorizontally)
                     )
                 }
-                uiState.isEmpty -> {
+                actividadesFiltradas.isEmpty() -> {
                     Text(
                         text = "Sin actividades en esta área",
                         style = MaterialTheme.typography.titleMedium,
@@ -84,11 +101,18 @@ fun ActividadesScreen(
                     )
                 }
                 else -> {
+                    Text(
+                        text = "Actividades encontradas: ${actividadesFiltradas.size}",
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
                     LazyColumn(
                         contentPadding = PaddingValues(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        items(uiState.actividades, key = { it.id }) { actividad ->
+                        items(actividadesFiltradas, key = { it.id }) { actividad ->
                             ActividadCard(actividad = actividad)
                         }
                     }
