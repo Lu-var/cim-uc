@@ -42,6 +42,26 @@ class BackendApiIntegrationTest {
     }
 
     @Test
+    void recuperacionSimuladaPermiteRestablecerLaContrasena() throws Exception {
+        String email = email();
+        register(email, "ClaveDemo123");
+        String response = mvc.perform(post("/api/auth/recovery/request")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\"}"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String code = response.replaceFirst("(?s).*?\"demoCode\"\\s*:\\s*\"(\\d{6})\".*", "$1");
+
+        mvc.perform(post("/api/auth/recovery/confirm")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\",\"code\":\"" + code
+                                + "\",\"newPassword\":\"ClaveNueva123\"}"))
+                .andExpect(status().isNoContent());
+        mvc.perform(get("/api/auth/me").with(httpBasic(email, "ClaveNueva123")))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void usuarioPuedeHacerCrudSoloDeSusSolicitudes() throws Exception {
         String ownerEmail = email();
         String ownerPassword = "ClaveDemo123";

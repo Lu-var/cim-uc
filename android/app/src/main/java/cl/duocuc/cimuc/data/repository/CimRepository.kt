@@ -5,6 +5,8 @@ import cl.duocuc.cimuc.data.local.entity.CapacidadEntity
 import cl.duocuc.cimuc.data.local.entity.PublicacionEntity
 import cl.duocuc.cimuc.data.local.relation.ActividadConArea
 import cl.duocuc.cimuc.data.local.relation.ProyectoConDetalles
+import cl.duocuc.cimuc.data.remote.CimApi
+import cl.duocuc.cimuc.data.local.entity.ProyectoEntity
 import cl.duocuc.cimuc.domain.model.Actividad
 import cl.duocuc.cimuc.domain.model.AreaTematica
 import cl.duocuc.cimuc.domain.model.Contenido
@@ -17,7 +19,44 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.map
 
-open class CimRepository(private val database: AppDatabase? = null) {
+open class CimRepository(
+    private val database: AppDatabase? = null,
+    private val api: CimApi? = null
+) {
+
+    open suspend fun actualizarProyectosDesdeBackend(): Boolean {
+        val db = database ?: return false
+        val service = api ?: return false
+        return try {
+            val proyectos = service.getProjects().map { remote ->
+                ProyectoEntity(
+                    idProyecto = remote.id,
+                    titulo = remote.title,
+                    descripcion = remote.description,
+                    anio = remote.year,
+                    estado = remote.status,
+                    idArea = remote.areaId
+                )
+            }
+            if (proyectos.isNotEmpty()) {
+                val dao = db.proyectoDao()
+                dao.insertAll(proyectos)
+                proyectos.forEach { project ->
+                    dao.updateCatalogFields(
+                        idProyecto = project.idProyecto,
+                        titulo = project.titulo,
+                        descripcion = project.descripcion,
+                        anio = project.anio,
+                        estado = project.estado,
+                        idArea = project.idArea
+                    )
+                }
+            }
+            proyectos.isNotEmpty()
+        } catch (_: Exception) {
+            false
+        }
+    }
 
     open fun getProyectos(
         query: String? = null,

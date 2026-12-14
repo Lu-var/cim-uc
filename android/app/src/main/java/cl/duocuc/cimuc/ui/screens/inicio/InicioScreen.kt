@@ -20,8 +20,11 @@ import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.WorkspacePremium
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.Science
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -54,9 +57,13 @@ private data class AccesoTipo(
 @Composable
 fun InicioScreen(
     conteos: Conteos,
+    catalogLoading: Boolean = false,
+    catalogOffline: Boolean = false,
     onBuscar: () -> Unit,
     onTipoSeleccionado: (TipoContenido) -> Unit,
     onActividades: () -> Unit,
+    onPerfil: () -> Unit,
+    onPublicacionesExternas: () -> Unit,
     isDarkTheme: Boolean = false,
     onToggleTheme: (() -> Unit)? = null
 ) {
@@ -104,6 +111,19 @@ fun InicioScreen(
                         "capacidades I+D, integrantes, publicaciones y actividades del centro.",
                 style = MaterialTheme.typography.bodyLarge
             )
+
+            if (catalogLoading) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CircularProgressIndicator(modifier = Modifier.height(20.dp))
+                    Text("Actualizando catálogo…", style = MaterialTheme.typography.bodySmall)
+                }
+            } else if (catalogOffline) {
+                Text(
+                    "Backend no disponible. Se mantienen los datos locales de demostración.",
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
 
             OutlinedTextField(
                 value = "",
@@ -169,6 +189,34 @@ fun InicioScreen(
                             color = MaterialTheme.colorScheme.primary
                         )
                     }
+                }
+            }
+
+            Card(
+                onClick = onPublicacionesExternas,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Icon(Icons.Filled.Science, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Text("Publicaciones científicas externas", style = MaterialTheme.typography.titleMedium)
+                }
+            }
+
+            Card(
+                onClick = onPerfil,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Icon(Icons.Filled.AccountCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Text("Mi perfil", style = MaterialTheme.typography.titleMedium)
                 }
             }
 

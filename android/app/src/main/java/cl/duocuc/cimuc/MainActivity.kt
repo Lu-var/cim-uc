@@ -29,6 +29,9 @@ class MainActivity : ComponentActivity() {
                 AppNavigation(
                     cimRepository = application.cimRepository,
                     contactoRepository = application.contactoRepository,
+                    accountRepository = application.accountRepository,
+                    userSessionStore = application.userSession,
+                    externalPublicationsRepository = application.externalPublicationsRepository,
                     isDarkTheme = isDarkTheme,
                     onToggleTheme = {
                         isDarkTheme = !isDarkTheme
