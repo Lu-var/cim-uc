@@ -45,8 +45,26 @@ interface ProyectoDao {
         estado: String?
     ): Flow<List<ProyectoConDetalles>>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAll(proyectos: List<ProyectoEntity>)
+
+    @Query("""
+        UPDATE proyecto
+        SET titulo = :titulo,
+            descripcion = :descripcion,
+            anio = :anio,
+            estado = :estado,
+            id_area = :idArea
+        WHERE id_proyecto = :idProyecto
+    """)
+    suspend fun updateCatalogFields(
+        idProyecto: Int,
+        titulo: String,
+        descripcion: String,
+        anio: Int,
+        estado: String,
+        idArea: Int
+    )
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertCrossRefIntegrantes(crossRefs: List<ProyectoIntegranteCrossRef>)

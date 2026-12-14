@@ -53,6 +53,13 @@ public class AccountService {
         accounts.save(account);
     }
 
+    @Transactional
+    public void resetPassword(String email, String newPassword) {
+        AccountEntity account = findByEmail(email);
+        account.updatePassword(passwordEncoder.encode(newPassword));
+        accounts.save(account);
+    }
+
     @Transactional(readOnly = true)
     public AccountEntity findByEmail(String email) {
         return accounts.findByEmail(normalizeEmail(email))

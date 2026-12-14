@@ -25,5 +25,15 @@ public final class AccountDtos {
             @NotBlank @Size(min = 8, max = 72) String newPassword
     ) {}
 
+    public record PasswordRecoveryRequest(@NotBlank @Email @Size(max = 254) String email) {}
+
+    public record PasswordRecoveryConfirmRequest(
+            @NotBlank @Email @Size(max = 254) String email,
+            @NotBlank @Size(min = 6, max = 6) String code,
+            @NotBlank @Size(min = 8, max = 72) String newPassword
+    ) {}
+
+    public record PasswordRecoveryResponse(String message, String demoCode) {}
+
     public record UserResponse(Long id, String name, String email, Instant createdAt) {}
 }

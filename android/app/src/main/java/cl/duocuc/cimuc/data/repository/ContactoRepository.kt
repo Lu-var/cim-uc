@@ -3,6 +3,9 @@ package cl.duocuc.cimuc.data.repository
 import cl.duocuc.cimuc.data.local.AppDatabase
 import cl.duocuc.cimuc.data.local.entity.SolicitudContactoEntity
 import cl.duocuc.cimuc.data.local.relation.SolicitudConProyecto
+import cl.duocuc.cimuc.data.remote.CimApi
+import cl.duocuc.cimuc.data.remote.SaveContactRequestDto
+import cl.duocuc.cimuc.data.remote.UserSessionStore
 import cl.duocuc.cimuc.domain.model.SolicitudContacto
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -11,7 +14,11 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-open class ContactoRepository(private val database: AppDatabase? = null) {
+open class ContactoRepository(
+    private val database: AppDatabase? = null,
+    private val api: CimApi? = null,
+    private val sessionStore: UserSessionStore? = null
+) {
 
     open suspend fun guardarSolicitud(
         nombre: String,
@@ -24,6 +31,21 @@ open class ContactoRepository(private val database: AppDatabase? = null) {
     ): Long {
         val db = database ?: return -1L
         val fechaRegistro = fecha ?: SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+        val service = api
+        val session = sessionStore?.current()
+        if (service != null && session != null) {
+            service.createContactRequest(
+                authorization = session.authorization,
+                request = SaveContactRequestDto(
+                    projectId = idProyectoReferido.toLong(),
+                    contactName = nombre.trim(),
+                    contactEmail = correo.trim(),
+                    organization = organizacion.trim(),
+                    reason = motivo.trim(),
+                    message = mensaje.trim()
+                )
+            )
+        }
         val entity = SolicitudContactoEntity(
             nombreContacto = nombre.trim(),
             correoFicticio = correo.trim(),
@@ -34,6 +56,27 @@ open class ContactoRepository(private val database: AppDatabase? = null) {
             idContenidoReferido = idProyectoReferido
         )
         return db.solicitudContactoDao().insert(entity)
+    }
+
+    open suspend fun getRemoteSolicitudes(): List<cl.duocuc.cimuc.data.remote.ContactRequestDto> {
+        val service = api ?: return emptyList()
+        val session = sessionStore?.current() ?: return emptyList()
+        return service.getContactRequests(session.authorization)
+    }
+
+    open suspend fun actualizarSolicitudRemota(
+        id: Long,
+        solicitud: SaveContactRequestDto
+    ): cl.duocuc.cimuc.data.remote.ContactRequestDto {
+        val service = api ?: error("El servicio remoto no está configurado.")
+        val session = sessionStore?.current() ?: error("Inicia sesión para continuar.")
+        return service.updateContactRequest(session.authorization, id, solicitud)
+    }
+
+    open suspend fun eliminarSolicitudRemota(id: Long) {
+        val service = api ?: error("El servicio remoto no está configurado.")
+        val session = sessionStore?.current() ?: error("Inicia sesión para continuar.")
+        service.deleteContactRequest(session.authorization, id)
     }
 
     open fun getSolicitudById(id: Int): Flow<SolicitudContacto?> {

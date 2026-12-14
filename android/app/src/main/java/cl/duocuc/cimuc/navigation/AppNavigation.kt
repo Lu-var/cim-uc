@@ -18,7 +18,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -32,42 +34,69 @@ import androidx.navigation.navArgument
 import cl.duocuc.cimuc.CimViewModelFactory
 import cl.duocuc.cimuc.data.repository.CimRepository
 import cl.duocuc.cimuc.data.repository.ContactoRepository
+import cl.duocuc.cimuc.data.repository.AccountRepository
+import cl.duocuc.cimuc.data.repository.ExternalPublicationsRepository
+import cl.duocuc.cimuc.data.remote.UserSessionStore
 import cl.duocuc.cimuc.domain.model.Proyecto
 import cl.duocuc.cimuc.domain.model.TipoContenido
 import cl.duocuc.cimuc.ui.components.BottomNavBar
 import cl.duocuc.cimuc.ui.screens.actividades.ActividadesScreen
+import cl.duocuc.cimuc.ui.screens.account.AccountScreen
+import cl.duocuc.cimuc.ui.screens.account.ProfileScreen
 import cl.duocuc.cimuc.ui.screens.confirmacion.ConfirmacionScreen
 import cl.duocuc.cimuc.ui.screens.contacto.ContactoScreen
+import cl.duocuc.cimuc.ui.screens.contacto.MisSolicitudesScreen
 import cl.duocuc.cimuc.ui.screens.detalle.DetalleScreen
 import cl.duocuc.cimuc.ui.screens.explorar.ExplorarScreen
 import cl.duocuc.cimuc.ui.screens.inicio.InicioScreen
 import cl.duocuc.cimuc.ui.screens.relacionados.RelacionadosScreen
+import cl.duocuc.cimuc.ui.screens.publicaciones.ExternalPublicationsScreen
 import cl.duocuc.cimuc.viewmodel.ActividadesViewModel
 import cl.duocuc.cimuc.viewmodel.ContactoUiState
 import cl.duocuc.cimuc.viewmodel.ContactoViewModel
 import cl.duocuc.cimuc.viewmodel.DetalleViewModel
 import cl.duocuc.cimuc.viewmodel.ExplorarViewModel
 import cl.duocuc.cimuc.viewmodel.InicioViewModel
+import cl.duocuc.cimuc.viewmodel.AccountViewModel
+import cl.duocuc.cimuc.viewmodel.ExternalPublicationsViewModel
+import cl.duocuc.cimuc.viewmodel.ContactRequestsViewModel
 
 // Grafo de navegación declarativo conectando P-01 a P-07 (N1 / issue #1)
 @Composable
 fun AppNavigation(
     cimRepository: CimRepository,
     contactoRepository: ContactoRepository,
+    accountRepository: AccountRepository,
+    userSessionStore: UserSessionStore,
+    externalPublicationsRepository: ExternalPublicationsRepository,
     isDarkTheme: Boolean,
     onToggleTheme: () -> Unit
 )  {
     val navController = rememberNavController()
-    val viewModelFactory = CimViewModelFactory(cimRepository, contactoRepository)
+    val viewModelFactory = CimViewModelFactory(
+        cimRepository, contactoRepository, accountRepository, userSessionStore, externalPublicationsRepository
+    )
     val context = LocalContext.current
+    val currentSession by userSessionStore.session.collectAsState()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
+    var catalogLoading by remember { mutableStateOf(false) }
+    var catalogOffline by remember { mutableStateOf(false) }
+
+    LaunchedEffect(currentSession, currentRoute) {
+        if (currentSession != null && currentRoute == Screen.Acceso.route) {
+            navController.navigate(Screen.Inicio.route) {
+                popUpTo(Screen.Acceso.route) { inclusive = true }
+                launchSingleTop = true
+            }
+        }
+    }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0),
         bottomBar = {
-            val backStackEntry by navController.currentBackStackEntryAsState()
-            val currentRoute = backStackEntry?.destination?.route
             // La barra inferior se muestra solo en P-01, P-02 y P-05 (N2 / issue #2)
-            if (currentRoute in Screen.bottomBarRoutes) {
+            if (currentSession != null && currentRoute in Screen.bottomBarRoutes) {
                 BottomNavBar(
                     currentRoute = currentRoute,
                     onNavigate = { route ->
@@ -94,7 +123,7 @@ fun AppNavigation(
     ) { padding ->
         NavHost(
             navController = navController,
-            startDestination = Screen.Inicio.route,
+            startDestination = if (currentSession == null) Screen.Acceso.route else Screen.Inicio.route,
             modifier = Modifier.padding(padding),
             enterTransition = {
                 slideInHorizontally(
@@ -121,12 +150,49 @@ fun AppNavigation(
                 ) + fadeOut(animationSpec = tween(300))
             }
         ) {
+            composable(Screen.Acceso.route) {
+                val viewModel: AccountViewModel = viewModel(factory = viewModelFactory)
+                val uiState by viewModel.uiState.collectAsState()
+                AccountScreen(
+                    uiState = uiState,
+                    onNameChanged = viewModel::onNameChanged,
+                    onEmailChanged = viewModel::onEmailChanged,
+                    onPasswordChanged = viewModel::onPasswordChanged,
+                    onLogin = viewModel::login,
+                    onRegister = viewModel::register,
+                    onToggleMode = { registerMode ->
+                        if (uiState.isRecoveryMode) viewModel.setRecoveryMode(false)
+                        else viewModel.setRegisterMode(registerMode)
+                    },
+                    onRequestRecovery = viewModel::requestRecovery,
+                    onConfirmRecovery = viewModel::confirmRecovery,
+                    onRecoveryCodeChanged = viewModel::onRecoveryCodeChanged,
+                    onNewPasswordChanged = viewModel::onNewPasswordChanged,
+                    onForgotPassword = { viewModel.setRecoveryMode(true) }
+                )
+            }
+
             // P-01 Inicio
             composable(Screen.Inicio.route) {
+                if (currentSession == null) {
+                    LaunchedEffect(Unit) {
+                        navController.navigate(Screen.Acceso.route) {
+                            popUpTo(Screen.Inicio.route) { inclusive = true }
+                        }
+                    }
+                    return@composable
+                }
                 val viewModel: InicioViewModel = viewModel(factory = viewModelFactory)
                 val conteos by viewModel.conteos.collectAsState()
+                LaunchedEffect(currentSession?.profile?.id) {
+                    catalogLoading = true
+                    catalogOffline = !cimRepository.actualizarProyectosDesdeBackend()
+                    catalogLoading = false
+                }
                 InicioScreen(
                     conteos = conteos,
+                    catalogLoading = catalogLoading,
+                    catalogOffline = catalogOffline,
                     onBuscar = {
                         navController.navigate(Screen.Explorar.create()) { abrirDesdeInicio() }
                     },
@@ -140,11 +206,66 @@ fun AppNavigation(
                             restoreState = true
                         }
                     },
+                    onPerfil = { navController.navigate(Screen.Perfil.route) },
+                    onPublicacionesExternas = { navController.navigate(Screen.PublicacionesExternas.route) },
                     isDarkTheme = isDarkTheme,
                     onToggleTheme = onToggleTheme
                 )
 
 
+            }
+
+            composable(Screen.Perfil.route) {
+                val viewModel: AccountViewModel = viewModel(factory = viewModelFactory)
+                val uiState by viewModel.uiState.collectAsState()
+                val session = currentSession
+                if (session == null) {
+                    LaunchedEffect(Unit) { navController.navigate(Screen.Acceso.route) }
+                } else {
+                    ProfileScreen(
+                        session = session,
+                        uiState = uiState,
+                        onBack = { navController.popBackStack() },
+                        onSaveProfile = viewModel::updateProfile,
+                        onCurrentPasswordChanged = viewModel::onCurrentPasswordChanged,
+                        onNewPasswordChanged = viewModel::onNewPasswordChanged,
+                        onUpdatePassword = viewModel::updatePassword,
+                        onMyRequests = { navController.navigate(Screen.MisSolicitudes.route) },
+                        onLogout = {
+                            viewModel.logout()
+                            navController.navigate(Screen.Acceso.route) {
+                                popUpTo(Screen.Inicio.route) { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        }
+                    )
+                }
+            }
+
+            composable(Screen.MisSolicitudes.route) {
+                val viewModel: ContactRequestsViewModel = viewModel(factory = viewModelFactory)
+                val uiState by viewModel.uiState.collectAsState()
+                LaunchedEffect(Unit) { viewModel.load() }
+                MisSolicitudesScreen(
+                    uiState = uiState,
+                    onBack = { navController.popBackStack() },
+                    onReload = viewModel::load,
+                    onUpdate = viewModel::update,
+                    onDelete = viewModel::delete
+                )
+            }
+
+            composable(Screen.PublicacionesExternas.route) {
+                val viewModel: ExternalPublicationsViewModel = viewModel(factory = viewModelFactory)
+                val uiState by viewModel.uiState.collectAsState()
+                LaunchedEffect(Unit) { viewModel.search() }
+                ExternalPublicationsScreen(
+                    uiState = uiState,
+                    onBack = { navController.popBackStack() },
+                    onQueryChanged = viewModel::onQueryChanged,
+                    onSearch = viewModel::search,
+                    onOpenPublication = { url -> abrirUrl(context, url) }
+                )
             }
 
             // P-02 Explorar: el tipo llega como argumento desde P-01 (HU-01)
@@ -362,6 +483,19 @@ private fun NavOptionsBuilder.abrirDesdeInicio() {
 // Destinatario ficticio: docs/01 exige datos ficticios y prohíbe usar datos
 // reales de CIM UC. Si se reemplaza, que siga siendo una dirección de ejemplo.
 private const val DESTINATARIO_INSTITUCIONAL = "contacto@cimuc.example"
+
+private fun abrirUrl(context: Context, url: String) {
+    val uri = Uri.parse(url)
+    if (uri.scheme != "https") {
+        Toast.makeText(context, "El enlace externo no es válido.", Toast.LENGTH_SHORT).show()
+        return
+    }
+    try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(context, "No hay una aplicación disponible para abrir el enlace.", Toast.LENGTH_SHORT).show()
+    }
+}
 
 private fun compartirProyecto(context: Context, proyecto: Proyecto) {
     val contenido = buildString {

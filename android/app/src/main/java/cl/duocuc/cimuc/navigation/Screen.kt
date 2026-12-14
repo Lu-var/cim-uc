@@ -4,7 +4,11 @@ import cl.duocuc.cimuc.domain.model.TipoContenido
 
 // Rutas centralizadas de las 7 pantallas (N1 / issue #1)
 sealed class Screen(val route: String) {
+    data object Acceso : Screen("acceso")
     data object Inicio : Screen("inicio")
+    data object Perfil : Screen("perfil")
+    data object MisSolicitudes : Screen("mis-solicitudes")
+    data object PublicacionesExternas : Screen("publicaciones-externas")
     data object Explorar : Screen("explorar?tipo={tipo}") {
         fun create(tipo: TipoContenido? = null): String =
             tipo?.let { "explorar?tipo=${it.ruta}" } ?: "explorar"

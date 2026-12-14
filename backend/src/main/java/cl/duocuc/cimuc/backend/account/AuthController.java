@@ -19,15 +19,28 @@ import static cl.duocuc.cimuc.backend.account.AccountDtos.*;
 public class AuthController {
 
     private final AccountService accounts;
+    private final PasswordRecoveryService recovery;
 
-    public AuthController(AccountService accounts) {
+    public AuthController(AccountService accounts, PasswordRecoveryService recovery) {
         this.accounts = accounts;
+        this.recovery = recovery;
     }
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
     public UserResponse register(@Valid @RequestBody RegisterRequest request) {
         return accounts.register(request);
+    }
+
+    @PostMapping("/recovery/request")
+    public PasswordRecoveryResponse requestRecovery(@Valid @RequestBody PasswordRecoveryRequest request) {
+        return recovery.request(request.email());
+    }
+
+    @PostMapping("/recovery/confirm")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void confirmRecovery(@Valid @RequestBody PasswordRecoveryConfirmRequest request) {
+        recovery.confirm(request);
     }
 
     @GetMapping("/me")
