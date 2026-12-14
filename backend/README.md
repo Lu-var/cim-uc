@@ -12,9 +12,17 @@ Microservicio REST Spring Boot para la demo de exploración CIM UC. Usa datos si
 ./android/gradlew -p backend bootRun
 ```
 
+Para iniciar la cuenta de acceso rápido, activa el perfil `demo`:
+
+```bash
+./android/gradlew -p backend bootRun --args='--spring.profiles.active=demo'
+```
+
+Credenciales en ese perfil: `demo@example.test` / `ClaveDemo123`. El usuario se crea una sola vez si no existe; la contraseña se guarda con hash. El seed está limitado al perfil `demo` y nunca sobrescribe una cuenta existente.
+
 El servicio escucha en `http://localhost:8080`. Para emulador/dispositivo se debe configurar una dirección alcanzable desde ese entorno; no usar `localhost` del teléfono como si fuera el equipo de desarrollo.
 
-La app Android usa por defecto `http://10.0.2.2:8080/` en la variante `debug` (host del emulador Android). Para apuntar a otra máquina, desde `android/` compila indicando una URL alcanzable y terminada en `/`, por ejemplo `./gradlew -PcimApiBaseUrl=http://192.168.1.20:8080/ :app:assembleDebug`. El manifiesto solo permite HTTP sin cifrar en `debug`; no es una configuración de producción.
+La app Android usa por defecto `http://10.0.2.2:8080/` en la variante `debug` (host del emulador Android). Para un teléfono físico conectado por ADB, desde la raíz ejecuta `adb reverse tcp:8080 tcp:8080`; luego, desde `android/`, instala la variante debug con `./gradlew -PcimApiBaseUrl=http://127.0.0.1:8080/ :app:installDebug`. Repite ambos pasos si desconectas el teléfono o vuelves a instalar la app desde Android Studio sin esa propiedad. Como alternativa, compila con una dirección LAN alcanzable y terminada en `/`, por ejemplo `./gradlew -PcimApiBaseUrl=http://192.168.1.20:8080/ :app:assembleDebug`. El manifiesto solo permite HTTP sin cifrar en `debug`; no es una configuración de producción.
 
 Variables opcionales: `SERVER_PORT`, `CIM_DB_URL`, `CIM_DB_USER` y `CIM_DB_PASSWORD`. No poner credenciales reales en archivos versionados. Este perfil HTTP local es solo para desarrollo; cualquier despliegue de prueba debe usar HTTPS.
 

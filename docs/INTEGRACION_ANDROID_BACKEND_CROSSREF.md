@@ -12,7 +12,14 @@ La app de demostración usa cuentas y solicitudes sintéticas. No se conecta a s
    ./android/gradlew -p backend bootRun
    ```
 
-2. Ejecutar la app en un emulador Android. La variante `debug` usa por defecto `http://10.0.2.2:8080/`. Para un emulador/dispositivo que alcance el host por otra dirección, ejecutar desde `android/`:
+2. Ejecutar la app en un emulador Android. La variante `debug` usa por defecto `http://10.0.2.2:8080/`. Para un teléfono físico conectado por ADB, crear un túnel al puerto local del backend y desde `android/` instalar una compilación configurada para `localhost` del teléfono:
+
+   ```bash
+   adb reverse tcp:8080 tcp:8080
+   ./gradlew -PcimApiBaseUrl=http://127.0.0.1:8080/ :app:installDebug
+   ```
+
+   Repetir el túnel al reconectar el teléfono. Como alternativa, para un dispositivo con acceso LAN al host, compilar desde `android/` con una URL alcanzable y terminada en `/`:
 
    ```bash
    ./gradlew -PcimApiBaseUrl=http://192.168.1.20:8080/ :app:assembleDebug
