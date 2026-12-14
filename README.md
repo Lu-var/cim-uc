@@ -111,3 +111,11 @@ El APK se genera en `android/app/build/outputs/apk/debug/`.
 El seguimiento de tareas se realiza en GitHub Issues:
 
 - Issues: https://github.com/Lu-var/cim-uc/issues
+
+## Backend de demostración
+
+El microservicio Spring Boot, sus endpoints, requisitos y ejemplos de ejecución están documentados en [`backend/README.md`](backend/README.md). Desde la raíz del repositorio se ejecutan sus pruebas con:
+
+```bash
+./android/gradlew -p backend test
+```
