@@ -21,7 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@ActiveProfiles("test")
+@ActiveProfiles({"test", "demo"})
 class BackendApiIntegrationTest {
 
     @Autowired MockMvc mvc;
@@ -39,6 +39,14 @@ class BackendApiIntegrationTest {
 
         mvc.perform(get("/api/auth/me").with(httpBasic(email, "incorrecta")))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void cuentaDemoDeAccesoRapidoEstaDisponibleEnPerfilDemo() throws Exception {
+        mvc.perform(get("/api/auth/me").with(httpBasic("demo@example.test", "ClaveDemo123")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Usuario Demo"))
+                .andExpect(jsonPath("$.email").value("demo@example.test"));
     }
 
     @Test

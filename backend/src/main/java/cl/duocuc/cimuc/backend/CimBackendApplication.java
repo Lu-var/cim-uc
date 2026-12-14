@@ -2,10 +2,14 @@ package cl.duocuc.cimuc.backend;
 
 import cl.duocuc.cimuc.backend.catalog.ProjectEntity;
 import cl.duocuc.cimuc.backend.catalog.ProjectRepository;
+import cl.duocuc.cimuc.backend.account.AccountEntity;
+import cl.duocuc.cimuc.backend.account.AccountRepository;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Profile;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.List;
 
@@ -33,6 +37,17 @@ public class CimBackendApplication {
                     project(10, "Refuerzo Sismo-Resistente de Adobe", "Alternativas de refuerzo para construcciones patrimoniales.", 2022, "Finalizado", 3, "Estructuras y Sismicidad"),
                     project(11, "Nanocelulosa para Embalaje Inteligente", "Films biodegradables para aplicaciones de embalaje.", 2025, "En curso", 2, "Biotecnología y Materiales")
             ));
+        };
+    }
+
+    @Bean
+    @Profile("demo")
+    CommandLineRunner seedDemoAccount(AccountRepository accounts, PasswordEncoder passwordEncoder) {
+        return args -> {
+            String email = "demo@example.test";
+            if (accounts.existsByEmail(email)) return;
+            accounts.save(new AccountEntity(
+                    "Usuario Demo", email, passwordEncoder.encode("ClaveDemo123")));
         };
     }
 
