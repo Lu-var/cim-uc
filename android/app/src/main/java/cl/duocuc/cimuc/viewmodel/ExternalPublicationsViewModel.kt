@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.io.IOException
+import retrofit2.HttpException
 
 data class ExternalPublicationsUiState(
     val query: String = "mass timber construction wood",
@@ -37,7 +38,7 @@ class ExternalPublicationsViewModel(
         }
         viewModelScope.launch {
             mutableUiState.value = mutableUiState.value.copy(isLoading = true, error = null, hasSearched = true)
-            runCatching { repository.search(query) }
+            runCatchingCancellable { repository.search(query) }
                 .onSuccess { results ->
                     mutableUiState.value = mutableUiState.value.copy(
                         publications = results,
@@ -48,10 +49,10 @@ class ExternalPublicationsViewModel(
                 .onFailure { error ->
                     mutableUiState.value = mutableUiState.value.copy(
                         isLoading = false,
-                        error = if (error is IOException) {
-                            "No se pudo conectar con Crossref. Intenta nuevamente."
-                        } else {
-                            "No fue posible consultar las publicaciones externas."
+                        error = when (error) {
+                            is IOException -> "No se pudo conectar con Crossref. Revisa internet e intenta nuevamente."
+                            is HttpException -> "Crossref respondió con error HTTP ${error.code()}. Intenta más tarde."
+                            else -> "No fue posible consultar las publicaciones externas."
                         }
                     )
                 }

@@ -50,6 +50,24 @@ class BackendApiIntegrationTest {
     }
 
     @Test
+    void entradasInvalidasYCorreoDuplicadoDevuelvenErroresControlados() throws Exception {
+        String email = email();
+        mvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Usuario\",\"email\":\"" + email
+                                + "\",\"password\":\"corta\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fields.password").exists());
+
+        register(email, "ClaveDemo123");
+        mvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Usuario\",\"email\":\"" + email
+                                + "\",\"password\":\"ClaveDemo123\"}"))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
     void recuperacionSimuladaPermiteRestablecerLaContrasena() throws Exception {
         String email = email();
         register(email, "ClaveDemo123");

@@ -8,6 +8,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
+import retrofit2.HttpException
+import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -136,9 +139,11 @@ class ContactoViewModel(
                         formulario = formulario
                     )
                 }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
             } catch (e: Exception) {
                 _uiState.value = ContactoUiState.Error(
-                    mensaje = "Ocurrió un error al enviar la solicitud",
+                    mensaje = mensajeError(e),
                     formulario = formulario
                 )
             }
@@ -154,5 +159,16 @@ class ContactoViewModel(
     private fun actualizarFormulario(transform: (ContactoUiState.Formulario) -> ContactoUiState.Formulario) {
         val actual = _uiState.value as? ContactoUiState.Formulario ?: return
         _uiState.value = transform(actual)
+    }
+
+    private fun mensajeError(error: Exception): String = when (error) {
+        is IOException -> "No se pudo conectar con el backend. Revisa la conexión e intenta nuevamente."
+        is HttpException -> when (error.code()) {
+            401 -> "Tu sesión no es válida. Inicia sesión nuevamente."
+            404 -> "El proyecto ya no está disponible. Vuelve a explorar el catálogo."
+            400 -> "Revisa los datos del formulario e intenta nuevamente."
+            else -> "El backend respondió con error HTTP ${error.code()}. Intenta más tarde."
+        }
+        else -> "No se pudo registrar la solicitud. Intenta nuevamente."
     }
 }

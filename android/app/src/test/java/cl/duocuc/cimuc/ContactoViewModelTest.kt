@@ -5,6 +5,7 @@ import cl.duocuc.cimuc.viewmodel.ContactoUiState
 import cl.duocuc.cimuc.viewmodel.ContactoViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import java.io.IOException
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -118,6 +119,33 @@ class ContactoViewModelTest {
         assertEquals("Ana Morales", formulario.nombre)
         assertEquals("ana@duocuc.cl", formulario.correo)
         assertEquals("Consulta sobre capacidades I+D del centro", formulario.mensaje)
+    }
+
+    @Test
+    fun fallaDeRed_muestraUnMensajeAccionable_yConservaElFormulario() = runTest {
+        val repository = object : ContactoRepository() {
+            override suspend fun guardarSolicitud(
+                nombre: String,
+                correo: String,
+                mensaje: String,
+                idProyectoReferido: Int,
+                fecha: String?,
+                organizacion: String,
+                motivo: String
+            ): Long = throw IOException("sin conexión")
+        }
+        val viewModel = ContactoViewModel(repository)
+        viewModel.onNombreChange("Ana Morales")
+        viewModel.onCorreoChange("ana@example.test")
+        viewModel.onOrganizacionChange("Universidad")
+        viewModel.onMotivoChange("Consulta")
+        viewModel.onMensajeChange("Consulta válida para probar la conexión")
+        viewModel.onEnviarClick()
+        advanceUntilIdle()
+
+        val error = viewModel.uiState.value as ContactoUiState.Error
+        assertTrue(error.mensaje.contains("backend"))
+        assertEquals("Ana Morales", error.formulario.nombre)
     }
 
     @Test

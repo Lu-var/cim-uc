@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.CancellationException
 
 open class CimRepository(
     private val database: AppDatabase? = null,
@@ -53,6 +54,8 @@ open class CimRepository(
                 }
             }
             proyectos.isNotEmpty()
+        } catch (cancellation: CancellationException) {
+            throw cancellation
         } catch (_: Exception) {
             false
         }

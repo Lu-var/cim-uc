@@ -5,15 +5,17 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-data class UserSession(val profile: UserDto, private val password: String) {
+class UserSession(val profile: UserDto, password: String) {
+    private val password = password
+
     val authorization: String
         get() {
             val credentials = "${profile.email}:$password".toByteArray(Charsets.UTF_8)
             return "Basic ${Base64.encodeToString(credentials, Base64.NO_WRAP)}"
         }
 
-    fun withProfile(updated: UserDto) = copy(profile = updated)
-    fun withPassword(updated: String) = copy(password = updated)
+    fun withProfile(updated: UserDto) = UserSession(updated, password)
+    fun withPassword(updated: String) = UserSession(profile, updated)
 }
 
 class UserSessionStore {
