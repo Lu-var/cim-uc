@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import cl.duocuc.cimuc.data.remote.UserSession
 import cl.duocuc.cimuc.data.remote.UserSessionStore
 import cl.duocuc.cimuc.data.repository.AccountRepository
+import cl.duocuc.cimuc.validation.AccountValidator
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -69,13 +70,14 @@ class AccountViewModel(
 
     fun login() {
         val state = mutableUiState.value
-        if (state.email.isBlank() || state.password.isBlank()) {
-            mutableUiState.value = state.copy(error = "Ingresa correo y contraseña.")
+        val validationError = AccountValidator.validateLogin(state.email, state.password)
+        if (validationError != null) {
+            mutableUiState.value = state.copy(error = validationError)
             return
         }
         viewModelScope.launch {
             mutableUiState.value = state.copy(isLoading = true, error = null, notice = null)
-            runCatching { repository.login(state.email, state.password) }
+            runCatchingCancellable { repository.login(state.email, state.password) }
                 .onSuccess { mutableUiState.value = AccountUiState() }
                 .onFailure { error ->
                     mutableUiState.value = state.copy(isLoading = false, error = messageFor(error))
@@ -85,15 +87,14 @@ class AccountViewModel(
 
     fun register() {
         val state = mutableUiState.value
-        when {
-            state.name.isBlank() || state.email.isBlank() || state.password.length < 8 -> {
-                mutableUiState.value = state.copy(error = "Completa los campos; la contraseña requiere 8 caracteres.")
-                return
-            }
+        val validationError = AccountValidator.validateRegistration(state.name, state.email, state.password)
+        if (validationError != null) {
+            mutableUiState.value = state.copy(error = validationError)
+            return
         }
         viewModelScope.launch {
             mutableUiState.value = state.copy(isLoading = true, error = null, notice = null)
-            runCatching { repository.register(state.name, state.email, state.password) }
+            runCatchingCancellable { repository.register(state.name, state.email, state.password) }
                 .onSuccess { mutableUiState.value = AccountUiState() }
                 .onFailure { error ->
                     mutableUiState.value = state.copy(isLoading = false, error = messageFor(error))
@@ -103,13 +104,14 @@ class AccountViewModel(
 
     fun requestRecovery() {
         val state = mutableUiState.value
-        if (state.email.isBlank()) {
-            mutableUiState.value = state.copy(error = "Ingresa el correo de la cuenta.")
+        val validationError = AccountValidator.validateRecoveryEmail(state.email)
+        if (validationError != null) {
+            mutableUiState.value = state.copy(error = validationError)
             return
         }
         viewModelScope.launch {
             mutableUiState.value = state.copy(isLoading = true, error = null, notice = null)
-            runCatching { repository.requestPasswordRecovery(state.email) }
+            runCatchingCancellable { repository.requestPasswordRecovery(state.email) }
                 .onSuccess { response ->
                     mutableUiState.value = state.copy(
                         isLoading = false,
@@ -126,13 +128,15 @@ class AccountViewModel(
 
     fun confirmRecovery() {
         val state = mutableUiState.value
-        if (state.recoveryCode.length != 6 || state.newPassword.length < 8) {
-            mutableUiState.value = state.copy(error = "Ingresa el código de 6 dígitos y una contraseña de 8 caracteres.")
+        if (state.recoveryCode.length != 6 || state.newPassword.length !in 8..72) {
+            mutableUiState.value = state.copy(
+                error = "Ingresa el código de 6 dígitos y una contraseña de entre 8 y 72 caracteres."
+            )
             return
         }
         viewModelScope.launch {
             mutableUiState.value = state.copy(isLoading = true, error = null, notice = null)
-            runCatching {
+            runCatchingCancellable {
                 repository.confirmPasswordRecovery(state.email, state.recoveryCode, state.newPassword)
             }.onSuccess {
                 mutableUiState.value = AccountUiState(
@@ -146,9 +150,14 @@ class AccountViewModel(
     }
 
     fun updateProfile(name: String, email: String) {
+        val validationError = AccountValidator.validateProfile(name, email)
+        if (validationError != null) {
+            mutableUiState.value = mutableUiState.value.copy(error = validationError, notice = null)
+            return
+        }
         viewModelScope.launch {
             mutableUiState.value = mutableUiState.value.copy(isLoading = true, error = null, notice = null)
-            runCatching { repository.updateProfile(name, email) }
+            runCatchingCancellable { repository.updateProfile(name, email) }
                 .onSuccess { mutableUiState.value = AccountUiState(notice = "Perfil actualizado.") }
                 .onFailure { error ->
                     mutableUiState.value = mutableUiState.value.copy(isLoading = false, error = messageFor(error))
@@ -158,13 +167,15 @@ class AccountViewModel(
 
     fun updatePassword() {
         val state = mutableUiState.value
-        if (state.currentPassword.isBlank() || state.newPassword.length < 8) {
-            mutableUiState.value = state.copy(error = "Ingresa la contraseña actual y una nueva de 8 caracteres.")
+        if (state.currentPassword.isBlank() || state.newPassword.length !in 8..72) {
+            mutableUiState.value = state.copy(
+                error = "Ingresa la contraseña actual y una nueva de entre 8 y 72 caracteres."
+            )
             return
         }
         viewModelScope.launch {
             mutableUiState.value = state.copy(isLoading = true, error = null, notice = null)
-            runCatching { repository.updatePassword(state.currentPassword, state.newPassword) }
+            runCatchingCancellable { repository.updatePassword(state.currentPassword, state.newPassword) }
                 .onSuccess {
                     mutableUiState.value = AccountUiState(notice = "Contraseña actualizada.")
                 }

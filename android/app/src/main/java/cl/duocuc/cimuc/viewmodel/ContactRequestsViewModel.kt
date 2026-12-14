@@ -26,7 +26,7 @@ class ContactRequestsViewModel(private val repository: ContactoRepository) : Vie
     fun load() {
         viewModelScope.launch {
             mutableUiState.value = mutableUiState.value.copy(isLoading = true, error = null, notice = null)
-            runCatching { repository.getRemoteSolicitudes() }
+            runCatchingCancellable { repository.getRemoteSolicitudes() }
                 .onSuccess { rows -> mutableUiState.value = ContactRequestsUiState(requests = rows) }
                 .onFailure { error ->
                     mutableUiState.value = ContactRequestsUiState(error = messageFor(error))
@@ -37,7 +37,7 @@ class ContactRequestsViewModel(private val repository: ContactoRepository) : Vie
     fun update(id: Long, request: SaveContactRequestDto) {
         viewModelScope.launch {
             mutableUiState.value = mutableUiState.value.copy(isLoading = true, error = null, notice = null)
-            runCatching { repository.actualizarSolicitudRemota(id, request) }
+            runCatchingCancellable { repository.actualizarSolicitudRemota(id, request) }
                 .onSuccess { updated ->
                     mutableUiState.value = mutableUiState.value.copy(
                         requests = mutableUiState.value.requests.map { if (it.id == id) updated else it },
@@ -54,7 +54,7 @@ class ContactRequestsViewModel(private val repository: ContactoRepository) : Vie
     fun delete(id: Long) {
         viewModelScope.launch {
             mutableUiState.value = mutableUiState.value.copy(isLoading = true, error = null, notice = null)
-            runCatching { repository.eliminarSolicitudRemota(id) }
+            runCatchingCancellable { repository.eliminarSolicitudRemota(id) }
                 .onSuccess {
                     mutableUiState.value = mutableUiState.value.copy(
                         requests = mutableUiState.value.requests.filterNot { it.id == id },
