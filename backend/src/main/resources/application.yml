@@ -1,0 +1,21 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: cim-uc-backend
+  datasource:
+    url: ${CIM_DB_URL:jdbc:h2:file:./data/cimuc}
+    username: ${CIM_DB_USER:sa}
+    password: ${CIM_DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  h2:
+    console:
+      enabled: false
+
+logging:
+  level:
+    org.springframework.security: WARN

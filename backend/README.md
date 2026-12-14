@@ -1,0 +1,57 @@
+# Backend académico CIM UC
+
+Microservicio REST Spring Boot para la demo de exploración CIM UC. Usa datos sintéticos; no se conecta a sistemas institucionales ni envía solicitudes de contacto reales. La app móvil opera con un único rol `USER`.
+
+## Requisitos y ejecución
+
+- JDK 17.
+- La base H2 de demo persiste en `backend/data/cimuc` y se inicializa con proyectos ficticios al primer arranque.
+- Desde la raíz del repositorio:
+
+```bash
+./android/gradlew -p backend bootRun
+```
+
+El servicio escucha en `http://localhost:8080`. Para emulador/dispositivo se debe configurar una dirección alcanzable desde ese entorno; no usar `localhost` del teléfono como si fuera el equipo de desarrollo.
+
+Variables opcionales: `SERVER_PORT`, `CIM_DB_URL`, `CIM_DB_USER` y `CIM_DB_PASSWORD`. No poner credenciales reales en archivos versionados. Este perfil HTTP local es solo para desarrollo; cualquier despliegue de prueba debe usar HTTPS.
+
+## Endpoints
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| `POST` | `/api/auth/register` | Público | Crea una cuenta de prueba (`name`, `email`, `password`). |
+| `GET` | `/api/auth/me` | Usuario autenticado | Consulta el perfil asociado a las credenciales HTTP Basic. |
+| `PATCH` | `/api/auth/me` | Usuario autenticado | Modifica nombre y correo del perfil propio. |
+| `PATCH` | `/api/auth/me/password` | Usuario autenticado | Cambia la contraseña verificando la actual. |
+| `GET` | `/api/projects` | Público | Lista proyectos; admite `query`, `areaId` y `year`. |
+| `GET` | `/api/projects/{id}` | Público | Obtiene el detalle de un proyecto. |
+| `POST` | `/api/contact-requests` | Usuario autenticado | Crea una solicitud simulada asociada al usuario autenticado. |
+| `GET` | `/api/contact-requests` | Usuario autenticado | Lista solo las solicitudes propias. |
+| `GET` | `/api/contact-requests/{id}` | Usuario autenticado | Obtiene una solicitud propia. |
+| `PUT` | `/api/contact-requests/{id}` | Usuario autenticado | Actualiza una solicitud propia. |
+| `DELETE` | `/api/contact-requests/{id}` | Usuario autenticado | Elimina una solicitud propia. |
+
+El login de esta primera fase utiliza HTTP Basic: el cliente presenta correo y contraseña en los endpoints protegidos; no se emite token. Las contraseñas se almacenan con hash y nunca se incluyen en respuestas. En pruebas, las cuentas y solicitudes deben ser ficticias.
+
+## Ejemplo de uso
+
+```bash
+curl -X POST http://localhost:8080/api/auth/register \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Usuario Demo","email":"demo@example.test","password":"ClaveDemo123"}'
+
+curl -u 'demo@example.test:ClaveDemo123' \
+  http://localhost:8080/api/auth/me
+
+curl 'http://localhost:8080/api/projects?areaId=1&year=2025'
+```
+
+## Verificación
+
+```bash
+./android/gradlew -p backend test
+./android/gradlew -p backend bootJar
+```
+
+Las pruebas cubren registro/autenticación, lectura del catálogo y operaciones CRUD de solicitudes, incluida la separación entre propietarios. La recuperación de contraseña por correo y la integración con la app Android quedan para las siguientes fases; no hay envío de correo real en este microservicio.

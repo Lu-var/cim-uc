@@ -13,3 +13,7 @@ android/.gradle/
 android/app/build/
 android/build/
 android/local.properties
+
+# Backend build output and local demo database
+backend/build/
+backend/data/
